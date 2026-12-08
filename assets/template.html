@@ -54,7 +54,7 @@ body.nav-closed .sidebar{visibility:hidden;padding:0;border:0}
 .cover .eyebrow{color:var(--accent);font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:650}
 h1{font-size:30px;line-height:1.25;margin:8px 0 10px;letter-spacing:-.01em}
 .mode-pane{display:none}
-body[data-mode="explain"] #explain,body[data-mode="revise"] #revise{display:block}
+body[data-mode="explain"] #explain,body[data-mode="revise"] #revise,body[data-mode="concise"] #concise{display:block}
 .unit-head{margin:64px 0 8px;padding-top:18px;border-top:1px solid var(--line)}
 .unit-head .eyebrow{color:var(--faint);font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:650}
 .unit-head h2{font-size:24px;margin:4px 0}
@@ -81,6 +81,11 @@ ul,ol{padding-left:22px}li{margin:4px 0}
 .box.warn .lbl{color:var(--warn)}
 .box.sup{border-left:3px solid var(--warn)}
 .box.sup .lbl{color:var(--warn)}
+.box.key{border-left:3px solid var(--accent);background:var(--sel)}
+.box.key .lbl{color:var(--accent)}
+#concise li{margin:5px 0}
+#concise li>ul,#concise li>ol{margin:4px 0 2px}
+#concise h3{margin-top:26px}
 .box.prof{border-left:3px solid var(--accent)}
 .formula{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:14px 18px;margin:16px 0;font-family:"Cambria Math","STIX Two Math","Latin Modern Math",Cambria,Georgia,serif;font-size:17px;line-height:1.9;overflow-x:auto}
 .formula .note{display:block;font-family:system-ui,sans-serif;font-size:13px;color:var(--muted);line-height:1.6}
@@ -96,6 +101,7 @@ td.c,th.c{text-align:center}
 table.mat{width:auto;font-family:ui-monospace,Consolas,monospace;font-size:13.5px}
 table.mat td{text-align:center;min-width:38px;padding:5px 8px}
 table.mat td.hl{background:var(--sel);color:var(--accent);font-weight:700}
+.im{display:inline-grid;vertical-align:middle;column-gap:.7em;padding:1px 5px;margin:2px 1px;border:1.5px solid var(--muted);border-top-color:transparent;border-bottom-color:transparent;border-radius:5px;font-family:ui-monospace,Consolas,monospace;font-size:.88em;line-height:1.3;text-align:right;white-space:nowrap}
 .mats{display:flex;flex-wrap:wrap;gap:22px;align-items:center;margin:14px 0}
 .mats figure{margin:0}.mats figcaption{font-size:12px;color:var(--muted);text-align:center;margin-top:4px}
 .op{font-size:20px;color:var(--faint)}
@@ -121,6 +127,7 @@ svg .grid{fill:none;stroke:var(--line);stroke-width:1.2}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;font-size:14px}
 .kv b{color:var(--accent)}
+.kv>*{min-width:0;overflow-wrap:anywhere}@media(max-width:600px){.kv{grid-template-columns:1fr;gap:2px}.kv>span{margin-bottom:6px}}
 .pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:12px;background:var(--sel);color:var(--accent);margin:2px 3px 2px 0}
 .flash{animation:flash 1.6s}
 @keyframes flash{0%{background:var(--sel)}100%{background:transparent}}
@@ -151,9 +158,13 @@ svg .grid{fill:none;stroke:var(--line);stroke-width:1.2}
  section.topic>h2{font-size:19px}
  .m{white-space:normal}
 }
+mark.uhl{background:#ffe27a;color:#1d2329;border-radius:2px;padding:0;cursor:pointer}
+html[data-theme="dark"] mark.uhl{background:#6b5a1e;color:#fff4cc}
+.hl-pop{position:absolute;z-index:80;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.hl-pop[hidden]{display:none}
 @media print{
  html[data-theme]{--bg:#fff;--pane:#fff;--panel:#fafafa;--text:#111;--muted:#444;--faint:#666;--line:#ccc;--accent:#2f6f57;--sel:#eef5f1;--warnbg:#fff;--code:#f4f4f4}
- .header,.sidebar,.backdrop,.progress-line,.done-btn,.toolbar,.cw .ctrl{display:none!important}
+ .header,.sidebar,.backdrop,.progress-line,.done-btn,.hl-pop,.toolbar,.cw .ctrl{display:none!important}
  .shell{display:block}.reader{max-width:none;padding:0}
  body{font-size:11pt}
  details>.ans{display:block!important}
@@ -172,6 +183,7 @@ svg .grid{fill:none;stroke:var(--line);stroke-width:1.2}
  <div class="title">{{SHORT_TITLE}}<em>{{SUBTITLE}}</em></div>
  <div class="tabs" role="tablist" aria-label="Study mode">
   <button class="tab" role="tab" id="tab-explain" aria-selected="true" data-mode="explain">Explanation</button>
+  <button class="tab" role="tab" id="tab-concise" aria-selected="false" data-mode="concise">Concise</button>
   <button class="tab" role="tab" id="tab-revise" aria-selected="false" data-mode="revise">Revision</button>
  </div>
  <div class="search-wrap">
@@ -199,6 +211,9 @@ svg .grid{fill:none;stroke:var(--line);stroke-width:1.2}
 <div class="mode-pane" id="explain">
 {{EXPLAIN}}
 </div><!-- /explain -->
+<div class="mode-pane" id="concise">
+{{CONCISE}}
+</div><!-- /concise -->
 <div class="mode-pane" id="revise">
 {{REVISE}}
 </div><!-- /revise -->
@@ -248,7 +263,8 @@ function titleOf(sec){
 }
 
 /* ---------- mode ---------- */
-function pane(){ return body.getAttribute("data-mode") === "revise" ? $("#revise") : $("#explain"); }
+var MODE_NAME = { explain: "Explanation", concise: "Concise", revise: "Revision" };
+function pane(){ var m = body.getAttribute("data-mode"); return $("#" + (MODE_NAME[m] ? m : "explain")); }
 function setMode(m, keepScroll){
   body.setAttribute("data-mode", m); LS.set("{{KEY}}-mode", m);
   $$(".tab").forEach(function(t){ t.setAttribute("aria-selected", t.dataset.mode === m ? "true" : "false"); });
@@ -272,7 +288,7 @@ function buildTOC(){
     a.addEventListener("click", function(){ if (window.innerWidth <= 840) body.classList.remove("nav-open"); });
     toc.appendChild(a);
   });
-  $("#progTxt").textContent = d + " / " + n + " topics done (" + (body.getAttribute("data-mode") === "revise" ? "Revision" : "Explanation") + ")";
+  $("#progTxt").textContent = d + " / " + n + " topics done (" + MODE_NAME[body.getAttribute("data-mode")] + ")";
   $("#progBar").style.width = (n ? 100 * d / n : 0) + "%";
   markActive(currentId);
 }
@@ -319,7 +335,7 @@ $("#backdrop").addEventListener("click", function(){ body.classList.remove("nav-
 /* ---------- search ---------- */
 var index = $$("section.topic").map(function(sec){
   var t = titleOf(sec);
-  return { sec: sec, mode: sec.closest("#revise") ? "revise" : "explain", title: t.text, num: t.num,
+  return { sec: sec, mode: (sec.closest("#concise") ? "concise" : sec.closest("#revise") ? "revise" : "explain"), title: t.text, num: t.num,
            text: sec.textContent.replace(/\s+/g, " "), low: sec.textContent.replace(/\s+/g, " ").toLowerCase(), tl: t.text.toLowerCase() };
 });
 var q = $("#q"), res = $("#results"), hits = [], kb = -1;
@@ -344,7 +360,7 @@ function search(){
     var snip = (st > 0 ? "…" : "") + h.e.text.substr(st, 170) + "…";
     var hs = esc(snip);
     terms.forEach(function(t){ if (t.length > 1) hs = hs.replace(new RegExp("(" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "ig"), "<mark>$1</mark>"); });
-    b.innerHTML = '<span class="r-t">' + (h.e.num ? h.e.num + " · " : "") + esc(h.e.title) + '</span><span class="r-m">' + (h.e.mode === "revise" ? "Revision" : "Explanation") + '</span><div class="r-s">' + hs + "</div>";
+    b.innerHTML = '<span class="r-t">' + (h.e.num ? h.e.num + " · " : "") + esc(h.e.title) + '</span><span class="r-m">' + MODE_NAME[h.e.mode] + '</span><div class="r-s">' + hs + "</div>";
     b.addEventListener("mousedown", function(ev){ ev.preventDefault(); go(i); });
     res.appendChild(b);
   });
@@ -388,15 +404,82 @@ window.addEventListener("beforeprint", function(){ closedBefore = $$("details:no
 window.addEventListener("afterprint", function(){ closedBefore.forEach(function(d){ d.open = false; }); closedBefore = []; });
 $("#printBtn").addEventListener("click", function(){ window.print(); });
 
+/* ---------- highlights: select text → Highlight; click a highlight → Remove. Stored as text offsets per section. ---------- */
+var hls = LS.get("{{KEY}}-hl", []), pop = document.createElement("button");
+pop.type = "button"; pop.className = "btn hl-pop"; pop.hidden = true; body.appendChild(pop);
+function textNodes(sec){ // skip button text: "Mark done"/"✓ Done" changes length and would shift offsets
+  var w = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT, { acceptNode: function(n){
+    return n.parentNode.closest("button,script,style") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } });
+  var out = [], pos = 0, n;
+  while ((n = w.nextNode())) { out.push({ n: n, a: pos }); pos += n.data.length; }
+  return out;
+}
+function offsetOf(ns, c, k){
+  var p = document.createRange(); p.setStart(c, k);
+  for (var i = 0; i < ns.length; i++){
+    if (ns[i].n === c) return ns[i].a + k;
+    if (p.comparePoint(ns[i].n, 0) >= 0) return ns[i].a;
+  }
+  return ns.length ? ns[ns.length - 1].a + ns[ns.length - 1].n.data.length : 0;
+}
+function wrap(sec, a, b, id){
+  textNodes(sec).forEach(function(o){
+    var len = o.n.data.length, s = Math.max(a, o.a) - o.a, e = Math.min(b, o.a + len) - o.a;
+    if (s >= e || !o.n.data.slice(s, e).trim()) return; // whitespace between table cells must stay unwrapped
+    var n = o.n; if (e < len) n.splitText(e); if (s > 0) n = n.splitText(s);
+    var m = document.createElement("mark"); m.className = "uhl"; m.dataset.h = id;
+    n.parentNode.insertBefore(m, n); m.appendChild(n);
+  });
+}
+hls = hls.filter(function(h){
+  var sec = document.getElementById(h.s); if (!sec) return false;
+  var txt = textNodes(sec).map(function(o){ return o.n.data; }).join("");
+  if (txt.slice(h.a, h.b) !== h.t){ var i = txt.indexOf(h.t); if (i < 0) return false; h.a = i; h.b = i + h.t.length; } // guide was rebuilt: re-find by text
+  wrap(sec, h.a, h.b, h.id); return true;
+});
+LS.set("{{KEY}}-hl", hls);
+var pending = null;
+function showPop(label, rect, act){
+  pending = act; pop.textContent = label; pop.hidden = false;
+  pop.style.top = (rect.bottom + window.scrollY + 6) + "px";
+  pop.style.left = Math.max(8, Math.min(rect.left + window.scrollX, document.documentElement.clientWidth - 150)) + "px";
+}
+document.addEventListener("selectionchange", function(){
+  clearTimeout(pop.t); pop.t = setTimeout(function(){
+    var sel = window.getSelection();
+    if (!sel.rangeCount || sel.isCollapsed){ if (pending && pending.sel) pop.hidden = true; return; }
+    var r = sel.getRangeAt(0), sec = r.startContainer.parentNode && r.startContainer.parentNode.closest && r.startContainer.parentNode.closest("section.topic");
+    if (!sec || !sec.contains(r.endContainer) || !r.toString().trim()) { pop.hidden = true; return; }
+    showPop("Highlight", r.getBoundingClientRect(), { sel: true, run: function(){
+      var ns = textNodes(sec), a = offsetOf(ns, r.startContainer, r.startOffset), b = offsetOf(ns, r.endContainer, r.endOffset);
+      var t = ns.map(function(o){ return o.n.data; }).join("").slice(a, b);
+      if (!t.trim()) return;
+      var h = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), s: sec.id, a: a, b: b, t: t };
+      wrap(sec, a, b, h.id); hls.push(h); LS.set("{{KEY}}-hl", hls); sel.removeAllRanges();
+    } });
+  }, 120);
+});
+document.addEventListener("click", function(e){
+  if (e.target === pop) return;
+  var m = e.target.closest && e.target.closest("mark.uhl");
+  if (!m || !window.getSelection().isCollapsed){ if (pending && !pending.sel) pop.hidden = true; return; }
+  showPop("Remove highlight", m.getBoundingClientRect(), { run: function(){
+    $$('mark.uhl[data-h="' + m.dataset.h + '"]').forEach(function(x){ var p = x.parentNode; while (x.firstChild) p.insertBefore(x.firstChild, x); x.remove(); p.normalize(); });
+    hls = hls.filter(function(h){ return h.id !== m.dataset.h; }); LS.set("{{KEY}}-hl", hls);
+  } });
+});
+pop.addEventListener("mousedown", function(e){ e.preventDefault(); }); // keep the selection alive
+pop.addEventListener("click", function(){ pop.hidden = true; if (pending) pending.run(); pending = null; });
+
 /* ---------- init ---------- */
 setMode(LS.get("{{KEY}}-mode", "explain"), true);
 document.addEventListener("click", function(e){
   var a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a || a.closest("#toc")) return;
   var t = document.getElementById(a.getAttribute("href").slice(1)); if (!t) return;
-  var m = t.closest("#revise") ? "revise" : "explain";
+  var m = (t.closest("#concise") ? "concise" : t.closest("#revise") ? "revise" : "explain");
   if (m !== body.getAttribute("data-mode")) { e.preventDefault(); setMode(m, true); setTimeout(function(){ t.scrollIntoView(); history.replaceState(null, "", "#" + t.id); }, 50); }
 });
-if (location.hash){ var t = document.getElementById(location.hash.slice(1)); if (t){ var m = t.closest("#revise") ? "revise" : "explain"; if (m !== body.getAttribute("data-mode")) setMode(m, true); setTimeout(function(){ t.scrollIntoView(); }, 50); } }
+if (location.hash){ var t = document.getElementById(location.hash.slice(1)); if (t){ var m = (t.closest("#concise") ? "concise" : t.closest("#revise") ? "revise" : "explain"); if (m !== body.getAttribute("data-mode")) setMode(m, true); setTimeout(function(){ t.scrollIntoView(); }, 50); } }
 })();
 </script>
 </body>

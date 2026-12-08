@@ -15,6 +15,9 @@ for pat, what in [(r"\{\{", "unfilled {{placeholder}}"), (r"§@", "unresolved §
                   (r'<span class="num">N</span>', "unnumbered section"),
                   (r"\b(TODO|TBD|lorem ipsum|FIXME)\b", "placeholder text")]:
     if re.search(pat, t, re.I): err.append(what)
+visible = re.sub(r"<(script|style|option)\b.*?</\1>", lambda m: "\n" * m.group(0).count("\n"), t, flags=re.S)  # keep line numbers
+for ln in sorted({visible[:m.start()].count("\n") for m in re.finditer(r"\[\[[^\]]*\]\s*,", visible)}):
+    err.append(f"text-form matrix on line {ln + 1}: use .im or a .mats figure")
 if re.search(r'<(script|link)[^>]+(src|href)="https?://', t): err.append("external dependency (must work offline)")
 
 class Bal(HTMLParser):  # tags whose imbalance breaks layout
@@ -44,7 +47,22 @@ for sid, body in zip(secs, bodies):
     if 'class="src ' not in body: warn.append(f"{sid}: no PROFESSOR/SUPPLEMENTARY tag")
 if not re.search(r'<section class="topic"', revise): err.append("revision pane is empty")
 
-print(f"{len(secs)} explain sections, {len(re.findall(r'<section class=.topic', revise))} revise sections, {len(t):,} chars")
+# concise pane: every numbered explain topic needs a c-<id> twin, laid out for quick reading
+concise = t.split('id="concise"')[1].split("<!-- /concise -->")[0] if 'id="concise"' in t else ""
+csecs = dict(re.findall(r'<section class="topic" id="([^"]+)"(.*?)(?=<section class="topic"|$)', concise, re.S))
+if not csecs: err.append("concise pane is empty")
+for sid, body in zip(secs, bodies):
+    if 'class="num"' in body and sid != "map" and "exam" not in sid and "qb" not in sid and "c-" + sid not in csecs:
+        warn.append(f"{sid}: no concise twin c-{sid} (concise must cover every topic)")
+for sid, body in csecs.items():
+    if 'class="num"' not in body: continue
+    if 'class="box key"' not in body: warn.append(f"{sid}: no Key idea box")
+    if 'class="box exam"' not in body: warn.append(f"{sid}: no exam-ready answer box")
+    if 'class="step"' in body: warn.append(f"{sid}: uses .step labels; concise uses h3 sub-topics")
+    longp = [p for p in re.findall(r"<p>(.*?)</p>", body, re.S) if len(re.sub(r"<[^>]+>", "", p)) > 350]
+    if longp: warn.append(f"{sid}: {len(longp)} paragraph(s) over 350 chars; split into bullets")
+
+print(f"{len(secs)} explain sections, {len(csecs)} concise sections, {len(re.findall(r'<section class=.topic', revise))} revise sections, {len(t):,} chars")
 for w in warn: print("WARN ", w)
 for e in err: print("ERROR", e)
 sys.exit(1 if err else 0)

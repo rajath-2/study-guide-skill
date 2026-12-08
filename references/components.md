@@ -52,10 +52,13 @@ The template's CSS and JS already handle all of these. Use only these classes. T
 
 <table class="mat"><tr><td>1</td><td class="hl">2</td></tr></table>   <!-- matrix; .hl highlights a cell -->
 <div class="mats"><figure><table class="mat">…</table><figcaption>I</figcaption></figure><span class="op">∗</span>…</div>
+<span class="im" style="grid-template-columns:repeat(2,auto)"><span>1</span><span>−1</span><span>−1</span><span>1</span></span>   <!-- small matrix inside a sentence or table cell; repeat(N) = column count -->
 
 <div class="two"><div>left</div><div>right</div></div>   <!-- 2 columns, stacks on mobile -->
 <span class="pill">tag</span>
 ```
+
+**Matrices are never written as text.** No `[[1, −1],[−1, 1]]` or `[p; q]` anywhere a reader sees it (prose, table cells, questions, revision cards): use `.im` inline, or a `.mats` figure when it is a worked example's input. When prose names cells by letter (a·p + b·q + e·r + f·s), first show the lettered grid in a `.mats` figure with the involved cells `.hl`, then the formula in a `.formula` line. Only `<option>` text and JS data may keep bracket notation.
 
 ## Diagrams (inline SVG, themed automatically)
 
@@ -76,7 +79,29 @@ The template's CSS and JS already handle all of these. Use only these classes. T
 
 Give each SVG's marker its own id, because ids must be unique across the whole page. Leave about 8px between text labels and keep them inside the viewBox; overlapping labels were a real bug in an earlier guide.
 
-## Revision pane
+## Concise pane
+
+```html
+<section class="topic" id="c-u1-agents" data-unit="Concise · Unit 1 · Intelligent agents">
+<h2><span class="num">N</span> Agents and environment; rationality <span class="src prof">PROFESSOR</span></h2>
+<div class="box key"><span class="lbl">Key idea</span><p>The concept in 1–2 plain sentences.</p></div>
+<h3>What is an agent? (QB Q10)</h3>
+<p>One-sentence definition or purpose.</p>
+<ul><li><b>Term</b>: one fact per bullet.<ul><li>sub-point</li></ul></li></ul>
+<ol><li>ordered things (steps, algorithms) as numbered lists</li></ol>
+<div class="tbl"><table>…</table></div>   <!-- comparisons (X vs Y) as small tables -->
+<figure class="dia">…same SVG as explain, ids prefixed c-…</figure>
+<h3>Worked example: …</h3>
+<ol><li>Step 1 …</li><li>Step 2 …</li></ol><p><b>Result: …</b></p>
+<div class="box exam"><span class="lbl">Exam-ready answer: "…"</span><p>Lead sentence.</p><ol><li>point</li></ol></div>
+<div class="box warn"><span class="lbl">Common mistakes</span><ul><li>…</li></ul></div>
+</section>
+```
+
+- One concise section per numbered explain topic, same order, id `c-<explain id>`. build.py numbers them C1, C2….
+- Every id inside, including SVG markers, needs the `c-` prefix, because the explain copy of the diagram is on the same page.
+- No `.step` labels, no check/quiz blocks, no paragraph over about three short sentences. Bold only the term being defined.
+
 
 ```html
 <section class="topic" id="r-agents" data-unit="Revision · Unit 1">

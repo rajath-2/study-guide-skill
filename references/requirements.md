@@ -88,3 +88,15 @@ Before delivering:
 - Ensure the HTML is self-contained, downloadable and usable offline.
 
 The objective is not to create a summary of the slides. It is to create a complete learning resource that teaches the subject from scratch, helps me understand the underlying concepts, and prepares me to write technically correct examination answers.
+
+---
+
+## Addendum (the user's later request, Dec 2026): Concise mode
+
+The full explanation "has too much info and takes too long to even read", and the revision notes are too terse. Add a third mode, between the two:
+
+- "the sweet spot between the revision and full explanation where everything is covered in depth while not making it extremely lengthy, not one liners"
+- "include diagrams everything like a normal explanation guide but keep it concise to the point so that everything is covered quickly with just how much info is required not more not less"
+- "the condensation shouldn't be based on the file size rather the content … it shouldn't miss any topics, that's the main part"
+- "make the points structured in such a way that they are easy to read, understand and grasp the concepts"
+
